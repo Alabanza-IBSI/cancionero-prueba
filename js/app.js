@@ -806,7 +806,7 @@ addEventListener('scroll', verVolver, { passive: true });
 function songList() {
   setTabs('c');
   app.innerHTML = `<h2 class="title">Canciones</h2><p class="cuenta">${buscar('').length} canciones</p><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
-  ${DEMO ? '' : '<button type="button" class="cargarb" id="cg">+ Cargar canción</button>'}
+  <button type="button" class="cargarb" id="cg">+ Cargar canción</button>
   <ul class="list" id="res"></ul>
   <button type="button" class="fab arriba" id="arriba" aria-label="Volver arriba" title="Volver arriba" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`;
   if ($('#cg')) $('#cg').onclick = () => go('#/canciones/cargar');
