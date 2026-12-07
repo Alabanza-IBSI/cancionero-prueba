@@ -1,21 +1,23 @@
+import './prefijo.js';
 // UI del cancionero. Solo usa `ds` (DataSource) para leer y guardar.
 import { LocalDataSource, ClaveError } from './datasource.js';
 import { ApiDataSource } from './apidatasource.js';
 import { CONFIG } from './config.js';
-import { demoSeed } from './demo.js';
+import { demoSeed, demoNovedades } from './demo.js';
 import { KEYS, keyAt, shiftTo, keyOption, showKey, transposer, tonosDelItem, tonoMas, intervalo, enTonos, tituloTransportado, CHORD, sugerirTono } from './music.js';
 import { lineasATexto, textoALineas, chordy, juntarAcordes, cambiosAlGuardar } from './texto.js';
 import { prepare, blocksOf, contenidoDe, SUBA, defArr, isDefArr, mismoOrden, variantesDe, blockText, norm, base, rOf, labOf, summary, historyOf, search, fmt, isoOf } from './songs.js';
 import { CONSERVA, OCULTAS, TITULOS } from './grupos.js';
 import { VISTA_CANCIONES, VISTA_REUNION } from './vista-tema.js';
 import { partirCancion } from './pegar.js';
+import { limpiarSitio } from './limpiar.js';
 
 // Motor real si hay iglesia (?c= o config) y no se pidió ?demo=1; si no, modo demo local.
 const qs = new URLSearchParams(location.search);
 const IGLESIA = qs.get('c') || CONFIG.iglesia;
 // La copia de prueba (…/cancionero-prueba/) es siempre demo: nunca habla con el motor ni con el Drive.
 const DEMO = location.pathname.startsWith('/cancionero-prueba/') || qs.has('demo') || !IGLESIA || !CONFIG.motor[CONFIG.entorno];
-const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
+const ds = DEMO ? new LocalDataSource({ seedFn: demoSeed, novFn: demoNovedades }) : new ApiDataSource({ url: CONFIG.motor[CONFIG.entorno], iglesia: IGLESIA });
 
 // ---------- Estado ----------
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('cancionero:prefs') || '{}'); } catch (e) { return {}; } })();
@@ -328,8 +330,22 @@ function esRecarga() {
   let ruta = null; try { ruta = sessionStorage.getItem(RUTA_KEY); } catch (e) {}
   return tipo === 'reload' && ruta != null;
 }
+// "Compartir → Cancionero" (share_target del manifest, GET): ?st=título&sx=texto&su=link. Se guarda en el borrador de
+// Cargar canción y se abre esa pantalla; la dirección queda sin esos datos. El link nunca se abre ni se busca.
+function compartido() {
+  const q = new URLSearchParams(location.search), st = q.get('st') || '', sx = (q.get('sx') || '').trim(), su0 = (q.get('su') || '').trim();
+  if (!q.has('st') && !q.has('sx') && !q.has('su')) return false;
+  ['st', 'sx', 'su'].forEach(k => q.delete(k));
+  const soloLink = /^https?:\/\/\S+$/.test(sx), su = su0 || (soloLink ? sx : '') || (/^https?:\/\/\S+$/.test(st.trim()) ? st.trim() : '');
+  const texto = soloLink ? '' : sx;
+  history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + '#/canciones/cargar');
+  if (!texto && !su) return false;
+  const B = leerCarga(); B.compartido = { texto, url: su }; guardarCarga();
+  return true;
+}
 function navInit() {
-  if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + INICIO); }
+  const comp = compartido();
+  if (!esRecarga()) { desdeInicio(''); desdeRev(''); history.replaceState(null, '', location.pathname + location.search + (comp ? '#/canciones/cargar' : INICIO)); }
   const h = location.hash || INICIO;
   if (history.state && history.state.nav) { NIVEL = history.state.d;   // recarga: el historial ya está armado
     if (history.state.capa) { IGNORAR++; history.back(); }               // se recargó con una ventana abierta: ya no está
@@ -403,7 +419,7 @@ document.addEventListener('click', e => {
 });
 
 // ---------- Movimiento entre pantallas (SPEC §10; v78 29-11-2026, v79 30-11-2026) ----------
-// Abrir un elemento (canción de la lista, canción de la reunión, accesos del Inicio): la pantalla nueva crece desde lo
+// Abrir un elemento (canción de la lista, canción de la reunión): la pantalla nueva crece desde lo
 // que se tocó; al volver, se achica hacia el mismo lugar. Entrar a una reunión y Siguiente / Anterior: de costado.
 // Usa las View Transitions del navegador (Chrome / Android y Safari 18+; sin ellas, el cambio es instantáneo): el
 // navegador saca una foto de la pantalla vieja y de la nueva, y acá se mueven esas fotos solo con transform y opacity,
@@ -417,15 +433,16 @@ const SCROLLS = {};   // dónde estaba cada lista al abrir algo: al volver, la l
 const num = x => /^\d+$/.test(x || '');
 function movimiento(de, a) {
   const D = segs(de), A = segs(a), q = x => CSS.escape(x);
-  const ini = x => !x.length || x[0] === 'inicio', acceso = x => x.length === 1 && (x[0] === 'canciones' || x[0] === 'reuniones');
+  const ini = x => !x.length || x[0] === 'inicio';
   const lista = x => ini(x) || (x.length === 1 && (x[0] === 'reuniones' || x[0] === 'historial'));
   const reu = x => x[0] === 'reunion' && x.length === 2, cancionReu = x => x[0] === 'reunion' && x.length === 3 && num(x[2]);
   if (D[0] === 'canciones' && D.length === 1 && A[0] === 'cancion') return { t: 'abrir', sel: `[data-id="${q(A[1])}"]` };
   if (A[0] === 'canciones' && A.length === 1 && D[0] === 'cancion') return { t: 'volver', sel: `[data-id="${q(D[1])}"]` };
   if (reu(D) && cancionReu(A) && A[1] === D[1]) return { t: 'abrir', sel: `[data-o="${A[2]}"]` };
   if (reu(A) && cancionReu(D) && A[1] === D[1]) return { t: 'volver', sel: `[data-o="${D[2]}"]` };
-  if (ini(D) && acceso(A)) return { t: 'abrir', sel: `a.tile[href="#/${A[0]}"]` };
-  if (ini(A) && acceso(D)) return { t: 'volver', sel: `a.tile[href="#/${D[0]}"]` };
+  // Pestañas de abajo (v159): de costado, según el orden de la barra (Inicio · Canciones · Reuniones · Ajustes).
+  const tab = x => x.length <= 1 ? ['inicio', 'canciones', 'reuniones', 'ajustes'].indexOf(x[0] || 'inicio') : -1, td = tab(D), ta = tab(A);
+  if (td >= 0 && ta >= 0 && td !== ta) return { t: ta > td ? 'izq' : 'der' };
   // Historial: crece desde el botón flotante de Reuniones y al volver se achica hacia él.
   if (D.length === 1 && D[0] === 'reuniones' && A.length === 1 && A[0] === 'historial') return { t: 'abrir', sel: '#fab-hist' };
   if (A.length === 1 && A[0] === 'reuniones' && D.length === 1 && D[0] === 'historial') return { t: 'volver', sel: '#fab-hist' };
@@ -744,8 +761,6 @@ const ICON = {
   piano: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M8.8 14v6M15.2 14v6"/><rect class="bk" x="7.3" y="4" width="3" height="10" rx=".6"/><rect class="bk" x="13.7" y="4" width="3" height="10" rx=".6"/></svg>',
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
-  nota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
-  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   reloj: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
   // Historial (botón flotante de Reuniones, v89): calendario con una marca de "ya pasó".
   hist: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.5 2.5 4.5-4.5"/></svg>',
@@ -757,7 +772,7 @@ const modeChooser = () => `<div class="mode">
   <button type="button" data-mode="m">${ICON.piano}<span class="mode-t">Músico</span><small>Toco: acordes y cambio de tono</small></button></div>`;
 
 // ---------- Inicio (nivel 0) ----------
-// Arriba, dos accesos grandes (Canciones y Reuniones); abajo, la próxima reunión, que se toca y entra directo.
+// La próxima reunión (se toca y entra directo) y, abajo, las novedades. Canciones y Reuniones están en la barra de abajo.
 const proxima = () => { const today = isoOf(new Date()); return [...SES].filter(r => r.fecha >= today).sort((a, b) => a.fecha.localeCompare(b.fecha))[0]; };
 function inicio() {
   contarRevisiones();
@@ -765,7 +780,6 @@ function inicio() {
   const today = isoOf(new Date()), next = proxima();
   const daysTo = next ? Math.round((new Date(next.fecha + 'T00:00') - new Date(today + 'T00:00')) / 864e5) : 0;
   const when = !next ? '' : daysTo === 0 ? 'Hoy' : daysTo === 1 ? 'Mañana' : daysTo < 7 ? 'Este ' + diaDe(next.fecha).toLowerCase() : 'Próxima reunión';
-  const nC = buscar('').length, nR = SES.filter(r => r.fecha >= today).length;
   const hero = next ? `<button type="button" class="next" id="next">
       <span class="next-top"><span class="next-when">${esc(when)}</span><span class="next-date">${esc(fmt(next.fecha))}</span></span>
       <span class="next-name">${esc(nombreSes(next))}</span>
@@ -773,10 +787,10 @@ function inicio() {
       <span class="next-songs">${sinNotas(next.canciones).slice(0, 5).map(c => `<span><i>${esc(c.tono)}</i>${esc(tituloItem(c))}</span>`).join('')}
         ${sinNotas(next.canciones).length > 5 ? `<span class="more">y ${sinNotas(next.canciones).length - 5} más</span>` : ''}${sinNotas(next.canciones).length ? '' : '<span class="more">Todavía sin canciones</span>'}</span>
       <span class="next-go">Abrir la reunión ${ICON.chev}</span></button>` : '';
-  app.innerHTML = `<nav class="home" aria-label="Secciones">
-    <a class="tile" href="#/canciones">${ICON.nota}<span class="tile-t">Canciones</span><small>${nC} canciones</small></a>
-    <a class="tile" href="#/reuniones">${ICON.cal}<span class="tile-t">Reuniones</span><small>${nR ? nR + (nR === 1 ? ' próxima' : ' próximas') : 'Sin próximas'}</small></a></nav>
-  ${hero}`;
+  // v157: sin los accesos (están en la barra de abajo). Abajo de la reunión, lo nuevo o actualizado (ver novedades).
+  const nov = novedades().slice(0, 8);
+  app.innerHTML = !hero && !nov.length ? '<p class="vacio-ini">No hay nada que ver aquí.</p>' : `${hero}
+  ${nov.length ? `<h3 class="novh">Novedades</h3><ul class="nov">${nov.map(s => `<li><a href="#/cancion/${esc(s.id)}"><span><b>${esc(s.titulo)}</b><small>${s.nov.tipo === 'nueva' ? 'Canción nueva' : 'Canción actualizada'}</small></span><time>${esc(cuandoNov(s.nov.f))}</time></a></li>`).join('')}</ul>` : ''}`;
   $('#next') && ($('#next').onclick = () => { desdeInicio(next.id); go('#/reunion/' + next.id); });
 }
 
@@ -791,7 +805,7 @@ const verVolver = () => { const b = $('#volverf'); if (b) b.hidden = scrollY < 2
 addEventListener('scroll', verVolver, { passive: true });
 function songList() {
   setTabs('c');
-  app.innerHTML = `${back()}<h2 class="title">Canciones</h2><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
+  app.innerHTML = `<h2 class="title">Canciones</h2><p class="cuenta">${buscar('').length} canciones</p><div class="searchbox">${ICON.search}<input type="search" id="q" placeholder="Buscar canción, frase o director" value="${esc(lastQ)}" aria-label="Buscar canciones" autocomplete="off"></div>
   ${DEMO ? '' : '<button type="button" class="cargarb" id="cg">+ Cargar canción</button>'}
   <ul class="list" id="res"></ul>
   <button type="button" class="fab arriba" id="arriba" aria-label="Volver arriba" title="Volver arriba" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>`;
@@ -1621,7 +1635,7 @@ function sesList() {
   setTabs('r');
   const today = isoOf(new Date());
   const up = SES.filter(r => r.fecha >= today).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')), nPast = SES.filter(r => !(r.fecha >= today)).length;
-  app.innerHTML = `${back()}<h2 class="title">Reuniones</h2><button type="button" class="primary wide" id="nw">+ Nueva reunión</button>
+  app.innerHTML = `<h2 class="title">Reuniones</h2><button type="button" class="primary wide" id="nw">+ Nueva reunión</button>
   ${up.length ? `<h3 class="group">Próximas</h3><ul class="list">${up.map(filaSes).join('')}</ul>` : '<p class="empty">No hay reuniones próximas. Armá la próxima con “Nueva reunión”.</p>'}
   ${DEMO ? '<p class="note">Modo demo: las reuniones quedan guardadas en este teléfono. La clave de las reuniones de ejemplo es 1234.</p>' : ''}
   ${nPast ? `<a class="fab" id="fab-hist" href="#/historial" aria-label="Historial" title="Historial">${ICON.hist}</a>` : ''}`;
@@ -2420,10 +2434,11 @@ function versionApp() {
 function settings() {
   setTabs(null); document.body.dataset.screen = 'ajustes';
   const st = ds.status();
-  app.innerHTML = `${back()}<h2 class="title">Ajustes</h2>
+  app.innerHTML = `<h2 class="title">Ajustes</h2>
     <p class="meta">${esc(INFO.nombre || (DEMO ? 'Modo demo' : ''))}${INFO.actualizado ? ' · canciones importadas el ' + esc(fmt(INFO.actualizado.slice(0, 10))) : ''}</p>
     ${seccionInstalar()}
     <section class="adm"><h3>Pantalla</h3><p class="hint">Solo en este dispositivo.</p>
+      ${'wakeLock' in navigator ? `<label class="encd"><input type="checkbox" role="switch" id="encendida"${P.encendida ? ' checked' : ''}><span>Pantalla siempre encendida<small>Mientras la app esté abierta, el teléfono no se apaga solo.</small></span></label>` : ''}
       <div class="seg" role="radiogroup" aria-label="Modo de pantalla">${[['', 'Automático'], ['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) =>
         `<button type="button" role="radio" data-tema="${v}" aria-checked="${(P.tema || '') === v}">${t}</button>`).join('')}</div>
       ${Object.keys(TEMAS).length ? `<h3>Tema</h3><p class="hint">Al tocar otro, se ve antes de aplicarlo.</p>
@@ -2432,6 +2447,7 @@ function settings() {
     <section class="adm"><h3 id="admt">${esAdmin() ? 'Administración' : 'Cuenta'}</h3><div id="adm"></div></section>
 `;
   activarInstalar();
+  $('#encendida') && ($('#encendida').onchange = e => { P.encendida = e.target.checked; savePrefs(); mantenerEncendida(); });
   if (!VER) versionApp().then(v => { VER = [v, CONFIG.versionMotor?.[CONFIG.entorno] && 'motor ' + CONFIG.versionMotor[CONFIG.entorno]].filter(Boolean).join(' · '); paintStatus(); });
   $$('[data-tema]').forEach(b => b.onclick = () => { P.tema = b.dataset.tema; savePrefs(); aplicarTema();
     $$('[data-tema]').forEach(x => x.setAttribute('aria-checked', String(x === b))); });
@@ -2565,13 +2581,13 @@ function activarBorrar(s) {
 // Dueño y Administrador: las cargas sin revisar (publicadas, solo letra y no publicadas) y los pedidos de borrar.
 // Cada carga: ver la canción, ver el texto como se pegó, Corregir (abre el armador con lo pegado), Aprobar o Rechazar
 // (motivo opcional, que ve quien la cargó). Aprobar saca "Nueva · sin revisar"; rechazar la saca de la app.
-// El numerito (cuántas hay) va en el botón de Ajustes del Inicio y en Ajustes.
+// El numerito (cuántas hay) va en la pestaña Ajustes de la barra de abajo y en Ajustes.
 let REV_N = 0, REV_AT = 0, CORRIGE = null;
 const ESTADO_CARGA = { publicada: 'Publicada', 'solo-letra': 'Publicada solo con la letra', guardada: 'No publicada (no se leyó la letra)' };
 function pintarNumerito() {
-  const g = document.querySelector('.gear'); if (!g) return;
+  const g = document.querySelector('[data-tab="ajustes"]'); if (!g) return;   // v160: en la pestaña Ajustes de la barra (antes, el engranaje)
   let n = g.querySelector('.rvn');
-  if (!REV_N) { n && n.remove(); return; }
+  if (!REV_N) { n && n.remove(); g.removeAttribute('aria-label'); return; }
   if (!n) { n = document.createElement('span'); n.className = 'rvn'; g.append(n); }
   n.textContent = REV_N > 99 ? '99+' : REV_N;
   g.setAttribute('aria-label', `Ajustes (${REV_N} revisiones pendientes)`);
@@ -2798,6 +2814,8 @@ function cuentasDuenio() {
 // El borrador queda en este teléfono (localStorage) hasta publicarlo o borrarlo. Publicar (fase 6): ver textoCanonico.
 const CARGA_KEY = 'cancionero.carga';
 const TIPOS_PARTE = ['Intro', 'Estrofa', 'Precoro', 'Coro', 'Puente', 'Inter', 'Final'];
+// Lo último que sacó el limpiador al reconocer ("Saqué N renglones") y el capo, si la página lo traía.
+let QUITADO = [], CAPO = null;
 const cargaNueva = () => ({ datos: { titulo: '', interprete: '', tono: '', bpm: '', link: '' }, partes: [], modo: 'm', forma: 'pegar', pegado: '', reconocido: false });
 let BORRADOR = null;
 const leerCarga = () => { if (CORRIGE) return CORRIGE; if (BORRADOR) return BORRADOR; try { BORRADOR = JSON.parse(localStorage.getItem(CARGA_KEY)); } catch (e) {} if (!BORRADOR || !Array.isArray(BORRADOR.partes)) BORRADOR = cargaNueva(); return BORRADOR; };
@@ -2883,9 +2901,9 @@ function tonoSugerido(C, todo) {
 
 function cargar() {
   setTabs(null); document.body.dataset.screen = 'cargar';
-  if (DEMO) { app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><p class="hint">En modo demo no se cargan canciones.</p>`; return; }
+  // Modo demo (prueba-cargar): se puede pegar y ver cómo queda; Publicar no manda nada.
   if (ADMIN && ADMIN.exp * 1000 < Date.now() + 60000) setAdmin(null);
-  if (!ADMIN) {
+  if (!ADMIN && !DEMO) {
     app.innerHTML = `${back()}<h2 class="title">Cargar canción</h2><section class="adm"><p class="hint">Para cargar una canción, iniciá sesión con tu cuenta de Google.</p>${GLOG_HTML}</section>`;
     if (!CONFIG.googleClientId) { $('#er').textContent = 'El ingreso con Google todavía no está configurado.'; return; }
     botonGoogle(() => { pedirRol().catch(() => {}); cargar(); });
@@ -2908,7 +2926,9 @@ function cargar() {
     </form>
     <div class="seg cgforma" role="radiogroup" aria-label="Cómo cargarla">${[['pegar', 'Pegar todo'], ['armar', 'Armar por partes']].map(([v, t]) => `<button type="button" role="radio" data-forma="${v}" aria-checked="${(C.forma || 'pegar') === v}">${t}</button>`).join('')}</div>
     <div id="cg-pegar"${(C.forma || 'pegar') === 'pegar' ? '' : ' hidden'}>
-      <p class="hint">Pegá la canción entera, con los títulos de las partes ([Coro], Estrofa 1:, CORO…) y los acordes arriba de la letra. Si el primer renglón es “Título [Tono]”, se usa como nombre y tono.</p>
+      <p class="hint">Pegá la canción entera, con los títulos de las partes ([Coro], Estrofa 1:, CORO…) y los acordes arriba de la letra. Si el primer renglón es “Título [Tono]”, se usa como nombre y tono. También podés pegarla tal como la copiás de La Cuerda, Cifra Club o Ultimate Guitar: se limpia sola.</p>
+      <div id="cg-comp" role="status"></div>
+      ${navigator.clipboard && navigator.clipboard.readText ? '<button type="button" id="cg-pegarbtn">Pegar</button>' : ''}
       <textarea class="actx cgtodo" id="cg-todo" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Canción entera" placeholder="Pegá acá la canción">${esc(C.pegado || '')}</textarea>
       <button type="button" class="primary" id="cg-rec">Ver cómo queda</button>
       <div id="cg-res" role="status"></div>
@@ -2933,7 +2953,7 @@ function cargar() {
   // una variante con nombre en el título).
   const versiones = () => {
     const t = norm(d.titulo.trim()), v = $('#cg-ver');
-    const hay = t ? SONGS.filter(s => norm(s.titulo) === t) : [];
+    const hay = t ? SONGS.filter(s => norm(s.titulo) === t && s.id !== C.revisa) : [];   // al corregir una carga, no cuenta ella misma
     if (!hay.length) { v.hidden = true; return; }
     const ints = [...new Set(hay.map(s => s.interprete).filter(Boolean))];
     v.innerHTML = `Ya hay una canción “${esc(hay[0].titulo)}”${ints.length ? ` (${esc(ints.join(', '))})` : ''}. ¿Es otra versión? Si es así, completá el intérprete o poné la variante en el nombre (por ejemplo “(Simple)”).`;
@@ -3036,13 +3056,53 @@ function cargar() {
     const nom = nombresPartes(C.partes), res = $('#cg-res');
     if (!C.reconocido || !C.partes.length) { res.innerHTML = ''; return; }
     res.innerHTML = `<p class="hint">Reconocí ${C.partes.length === 1 ? '1 parte' : C.partes.length + ' partes'}: ${C.partes.map(p => esc(nom[p.id] + (p.rep > 1 ? ' x' + p.rep : '') + (p.de ? ' (repetida)' : ''))).join(' · ')}. Abajo, cómo queda.</p>
+      ${CAPO ? `<p class="hint">La página decía capo ${CAPO.capo}: pasé los acordes al tono que suena (<b>${esc(CAPO.tono)}</b>). Si cambiás el Tono, al publicar te ofrezco pasarlos.</p>` : ''}
+      ${QUITADO.length ? `<details class="cgsaque"><summary>Saqué ${QUITADO.length === 1 ? '1 renglón' : QUITADO.length + ' renglones'} que no eran de la canción (ver)</summary><pre>${esc(QUITADO.join('\n'))}</pre></details>` : ''}
       <button type="button" id="cg-corr">Corregir partes</button>`;
     $('#cg-corr').onclick = () => { forma('armar'); $('#cg-armar').scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); };
   };
   const todo = $('#cg-todo');
   todo.oninput = () => { C.pegado = todo.value; guardarCarga(); };
+  // Botón "Pegar" (en iPhone es la forma de traer la canción: Safari no recibe "Compartir"). El navegador pide permiso.
+  if ($('#cg-pegarbtn')) $('#cg-pegarbtn').onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (!t.trim()) return toast('No hay nada copiado.');
+      todo.value = C.pegado = t; guardarCarga(); $('#cg-comp').innerHTML = ''; $('#cg-rec').click(); }
+    catch (x) { toast('No pude leer lo copiado: mantené apretado el cuadro y elegí Pegar.'); }
+  };
+  // Lo que llegó por "Compartir" (ver compartido()): si fue solo un link, se pide el texto. Nunca se abre el link.
+  if (C.compartido) {
+    const { texto, url } = C.compartido, habia = (C.pegado || '').trim() || C.partes.length;
+    const poner = () => { delete C.compartido;
+      if (texto) { Object.assign(C, cargaNueva(), { pegado: texto }); guardarCarga();
+        // Se vuelve a pintar cuando esta pantalla terminó de armarse (si no, sus botones quedan con el cuadro viejo).
+        setTimeout(() => { cargar(); setTimeout(() => $('#cg-rec') && $('#cg-rec').click()); }); return; }
+      guardarCarga();
+      $('#cg-comp').innerHTML = `<p class="hint">Llegó solo el link: <span class="cglink">${esc(url)}</span>. Abrí la canción, copiá el texto (con los acordes) y pegalo acá abajo.</p>`; };
+    if (!texto || !habia) poner();
+    else {
+      const a = document.createElement('div'); a.className = 'cgask'; $('#cg-pegar').prepend(a);
+      a.innerHTML = confirmHTML('Llegó una canción compartida. ¿Reemplazar lo que estabas cargando?', 'Sí, reemplazar'); abrirAviso(a);
+      a.querySelector('#y').onclick = () => { cerrarAviso(a); poner(); };
+      a.querySelector('#n').onclick = () => { cerrarAviso(a); delete C.compartido; guardarCarga(); };
+    }
+  }
+  // Limpieza de lo copiado de La Cuerda, Cifra Club o Ultimate Guitar (js/limpiar.js): queda en el cuadro, y lo que
+  // se sacó se puede ver. Con capo, los acordes pasan al tono que suena; si después se cambia el Tono, al publicar se
+  // ofrece pasar los acordes a ese tono (como siempre).
   const reconocer = () => {
-    const r = partirCancion(todo.value);
+    const l = limpiarSitio(todo.value);
+    let tx = l.texto, tonoSitio = l.tono;
+    if (l.capo && l.capo < 12) {
+      const forma = l.tono || tonoSugerido({ partes: [{ texto: tx }] });
+      if (forma) { tonoSitio = tonoMas(forma, l.capo); tx = transponerTexto(tx, forma, tonoSitio); }
+    }
+    todo.value = C.pegado = tx;
+    const r = partirCancion(tx);
+    if (l.interprete && !d.interprete.trim()) { d.interprete = l.interprete; $('#cg-interprete').value = l.interprete; }
+    if (l.bpm && !String(d.bpm).trim()) { d.bpm = l.bpm; $('#cg-bpm').value = l.bpm; }
+    if (!r.titulo && l.titulo) r.titulo = l.titulo;
+    if (!r.tono && tonoSitio) r.tono = tonoSitio;
+    QUITADO = l.quitado; CAPO = l.capo && tonoSitio ? { capo: l.capo, tono: tonoSitio } : null;
     if (!r.partes.length) { $('#cg-res').innerHTML = '<p class="err">No hay nada para reconocer: pegá la canción en el cuadro.</p>'; return; }
     const ids = new Map(); r.partes.forEach(p => ids.set(p, idParte()));
     C.partes = r.partes.map(p => ({ id: ids.get(p), tipo: p.tipo, nombre: p.nombre, texto: p.texto, rep: p.rep, ...(p.de ? { de: ids.get(p.de) } : {}) }));
@@ -3066,6 +3126,7 @@ function cargar() {
     const b = $('#cg-pub'), out = $('#cg-pres');
     if (C.forma === 'pegar' && !C.reconocido && (C.pegado || '').trim()) reconocer();
     if (!C.partes.length) { out.innerHTML = '<p class="err">No hay nada para publicar: pegá la canción o armá las partes.</p>'; return; }
+    if (DEMO) { out.innerHTML = '<p class="hint">Modo demo: no se publica nada. Así quedaría la canción.</p>'; return; }
     if (!ADMIN || ADMIN.exp * 1000 < Date.now() + 60000) { setAdmin(null); cargar(); return; }
     datos();
     // Tono elegido distinto del que detectan los acordes (y no es su relativo): se pregunta antes de publicar.
@@ -3237,6 +3298,46 @@ function aplicar(songs, reg, ses, pers) {
   REG = reg; SES = ses; PERS = pers;
   armarGrupos();
 }
+// Novedades del Inicio (v160): las manda el motor en cada canción ("nov": { tipo, f }), iguales para todos, de los
+// últimos 3 días; la más nueva arriba. Sin revisar no cuenta (aparece recién al aprobarla).
+const NOV_DIAS = 3;
+const novedades = () => { const lim = Date.now() - NOV_DIAS * 864e5;
+  return SONGS.filter(s => s.nov && !s.verDe && s.estado !== 'nueva' && Date.parse(s.nov.f) > lim).sort((a, b) => b.nov.f.localeCompare(a.nov.f)); };
+const cuandoNov = f => { const d = Math.round((new Date(isoOf(new Date()) + 'T00:00') - new Date(isoOf(new Date(f)) + 'T00:00')) / 864e5);
+  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; };
+
+// Pantalla siempre encendida (v157, Ajustes): pide al navegador que no apague la pantalla mientras la app esté a la vista.
+let LOCK = null;
+async function mantenerEncendida() {
+  if (!('wakeLock' in navigator)) return;
+  if (!P.encendida || document.visibilityState !== 'visible') { if (LOCK) { LOCK.release().catch(() => {}); LOCK = null; } return; }
+  if (!LOCK) try { LOCK = await navigator.wakeLock.request('screen'); LOCK.addEventListener('release', () => { LOCK = null; }); } catch (e) {}
+}
+document.addEventListener('visibilitychange', mantenerEncendida);   // al volver a la app el navegador lo soltó: se pide de nuevo
+mantenerEncendida();
+
+// Canción de una reunión (v157): deslizar o el pedal pasan a la anterior / siguiente, como los botones de abajo.
+const enCancionReu = () => /^#\/reunion\/[^/]+\/\d+$/.test(location.hash) && !document.querySelector('.tsheetw:not(.cierra), .askf');
+const pasar = d => { const b = $(d > 0 ? '#nx' : '#pv'); if (b) b.click(); };
+// Pedal Bluetooth: se presenta como teclado. Flechas izquierda/derecha cambian de canción; AvPág/RePág bajan o suben
+// una pantalla y, al llegar al final (o al principio), pasan a la siguiente (o a la anterior).
+document.addEventListener('keydown', e => {
+  if (!enCancionReu() || e.altKey || e.ctrlKey || e.metaKey) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a?.isContentEditable) return;
+  const fin = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' && fin) { e.preventDefault(); pasar(1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp' && scrollY <= 0) { e.preventDefault(); pasar(-1); }
+});
+// Deslizar de costado (no en lo que ya se desplaza de costado, como un renglón largo de acordes).
+let TOQUE = null;
+document.addEventListener('touchstart', e => { TOQUE = enCancionReu() && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target } : null; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const t0 = TOQUE; TOQUE = null; if (!t0) return;
+  const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
+  if (Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) / 2) return;
+  for (let n = t0.t; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && getComputedStyle(n).overflowX !== 'visible') return;
+  pasar(dx < 0 ? 1 : -1);
+}, { passive: true });
 // Primera carga sin nada guardado: la forma de la pantalla en gris mientras llegan los datos. index.html ya trae la del
 // Inicio; en una lista (al recargar ahí) se pone la de la lista.
 const ESQ_LISTA = `<div class="esq" aria-busy="true" aria-label="Cargando"><span class="esq-back"></span><span class="esq-tit"></span><span class="esq-buscar"></span>${'<span class="esq-fila"><i></i><i></i><b></b></span>'.repeat(9)}</div>`;

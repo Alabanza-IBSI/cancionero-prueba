@@ -1,12 +1,20 @@
 # Pendientes
 
-Estado al 05-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v154, motor de PRUEBA @81 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
+Estado al 07-12-2026: repo `Alabanza-IBSI/cancionero`, link https://alabanza-ibsi.github.io/cancionero/, rama `desarrollo`, app v160, motor de PRUEBA @83 (candado `SOLO_PRUEBA`: solo iglesias de prueba), motor estable @2 sin tocar, conversor 17. La app alimenta la pestaña Canciones de PRUEBA (SPEC §0, 05-12). Nada en `main` ni en IBSI. Tests: `node pruebas/conversor.test.mjs` (85), `node pruebas/tonos.test.mjs` (64), `node pruebas/links.test.cjs` (26) y `node pruebas/planilla.test.cjs` (34, planilla falsa).
 
 **Etapa cerrada (30-11): pulido en PRUEBA.** Todo lo del celular confirmado por Lautaro.
 
 **Etapa de carga de canciones, roles y revisiones (SPEC §13): programada entera (fases 1 a 9, app v96 → v123, motor de PRUEBA @55 → @68).** Se publica primero y se revisa después. Solo en PRUEBA. Ahora toca probar y afinar. El detalle de cada versión está en SPEC §0 (decisiones con fecha); el historial de esta etapa, al final de este archivo.
 
+### Copia de prueba aparte (06-12)
+- Rama `prueba-guia` (v159-prueba-guia), publicada en `Alabanza-IBSI/cancionero-prueba` (https://alabanza-ibsi.github.io/cancionero-prueba/?demo=1, siempre demo). Ya está entera en `desarrollo` (v156): no queda nada por pasar. Sirve para probar ideas sin tocar la app real. No borrar el repo: desde el 07-12 también tiene los prototipos de diseño en `prototipos/`.
+
+### Prototipos de diseño (07-12, en pausa)
+- Rama `prototipos-diseno` (también en GitHub): Atril, Vitral, Cuaderno, Atril v2 y App actual v2, con capturas; los generadores en `prototipos-diseno/generadores/`. Atril, Vitral y Cuaderno publicados en `cancionero-prueba/prototipos/`. No borrar: Lautaro los quiere retomar.
+
 ### Probar en el celular con cuentas reales (Lautaro)
+- **Barra abajo, Inicio y novedades (v157-v160, motor @83):** pestañas y su animación; Atrás desde una pestaña vuelve a Inicio; numerito de revisiones en la pestaña Ajustes; Pantalla siempre encendida (Ajustes → Pantalla); pedal Bluetooth real (flechas, AvPág/RePág) y deslizar entre canciones de una reunión; Novedades: aprobar una carga o corregir una canción y verla en el Inicio de otro teléfono (dura 3 días).
+- **Notas de la reunión y dinámicas (v156, motor @82):** en una reunión de PRUEBA, con la clave: agregar notas (una de una línea y otra con título y texto), moverlas, y dinámicas (en el título de una parte y renglones antes/al final). Recargar y ver que quedaron guardadas; verlas en Cantante y Músico; ojito; imprimir. Del lado del motor solo se probó con una prueba suelta (sin escribir en la planilla).
 - **Datos de un Usuario a revisión (v151-v152):** con una cuenta de Usuario, completar un dato vacío, corregirlo (sigue una sola revisión) y verlo en Revisiones → "Datos cargados". Aprobar uno (ver que llega a la planilla de PRUEBA) y rechazar otro (ver que se borra de la app).
 - **La app alimenta la planilla (v150):** como Dueño o Admin, cambiar un dato y verlo en su fila de la pestaña Canciones; aprobar una carga y ver su fila nueva al final con "Abrir".
 - **Búsqueda separada (v153-v154):** buscar en el celular y ver la línea entre nombre y letra.

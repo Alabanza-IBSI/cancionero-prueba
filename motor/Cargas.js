@@ -100,6 +100,7 @@ function aprobarCarga_(ig, id, email, b) {
   c.estado = 'aprobada'; c.revision = { quien: email, fecha: new Date().toISOString() };
   escribirJson_(datos_(ig), 'cargas.json', L);
   cacheDel_(ck_(ig, 'cargas'));
+  anotarNovedad_(ig, cancion && cancion.id || id, 'nueva');
   return { id, cancion, word: c.word.nombre };
 }
 

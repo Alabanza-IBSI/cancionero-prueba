@@ -1,0 +1,35 @@
+canciones     acordes     afinador     favoritos     guitarra     piano     videos
+Buscar Artista y/o Canción
+Acordes de Grupo Inventado: Canción InventadaConexiónInscripción
+Versiones del Artista Historial
+Canción Inventada
+Grupo Inventado
+4.5 (12)Autor Inventado
+Enviado por Prueba
+Mostrar/Ocultar Menú 
+Diagramas de Acordes 
+Cambio de Tono 
+INVENTADA PARA LOS TESTS (no es de La Cuerda)
+Capo: 2
+
+INTRO: G D Em C
+
+e|-----3---2---0-----|
+B|---3---3---1-------|
+
+VERSO 1
+
+G              D
+ Esta línea es inventada
+Em             C
+ para probar el limpiador
+
+CORO: (x2)
+
+C       G       D
+ Un coro de prueba
+https://lacuerda.net/algo
+
+Este fichero es trabajo propio de su transcriptor y representa su interpretación personal de la canción.
+Mostrar Comentarios
+© LaCuerda.net · aviso legal

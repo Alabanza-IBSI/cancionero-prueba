@@ -54,3 +54,7 @@ export function demoSeed(songs) {
   const datos = by('alaba') ? { alaba: { v: { link: 'https://youtu.be/dQw4w9WgXcQ', linkDe: { link: { h: 'carlitos', n: 'Carlitos' } } }, cambios: [] } } : undefined;
   return { reuniones, registro, datos };
 }
+
+// Novedades de ejemplo para el Inicio (v160): en la app real las manda el motor ("nov" en cada canción, 3 días).
+export const demoNovedades = () => { const h = Date.now(), f = dias => new Date(h - dias * 864e5).toISOString();
+  return { 'tumbas-a-jardines': { tipo: 'nueva', f: f(0) }, alaba: { tipo: 'actualizada', f: f(1) }, 'roca-firme': { tipo: 'actualizada', f: f(2) } }; };

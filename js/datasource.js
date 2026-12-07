@@ -37,8 +37,8 @@ const strip = r => { const { hash, sal, ...pub } = r; return structuredClone(pub
 const MAX_TRIES = 5, LOCK_MS = 10 * 60 * 1000;
 
 export class LocalDataSource {
-  constructor({ seedUrl = 'data/songs.json', seedFn } = {}) {
-    this.seedUrl = seedUrl; this.seedFn = seedFn; this.songs = null;
+  constructor({ seedUrl = 'data/songs.json', seedFn, novFn } = {}) {
+    this.seedUrl = seedUrl; this.seedFn = seedFn; this.novFn = novFn; this.songs = null;
   }
 
   async getSongs() {
@@ -56,6 +56,8 @@ export class LocalDataSource {
     await this._seed();
     const d = read('datosCanciones', {});
     this.songs = this.songs.map(s => d[s.id] ? { ...s, ...d[s.id].v, datosCambios: d[s.id].cambios } : s);
+    const N = this.novFn ? this.novFn() : {};   // fechas de hoy en cada carga, así el ejemplo no vence
+    this.songs = this.songs.map(s => N[s.id] ? { ...s, nov: N[s.id] } : s);
     return this.songs;
   }
 

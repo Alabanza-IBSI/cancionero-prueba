@@ -94,9 +94,6 @@ html { caret-color: var(--ch); scrollbar-color: var(--line) transparent; accent-
 .church { color: var(--mute); font-size: 13px; order: -1; font-weight: 500; padding-right: 48px; }
 .top { position: relative; }
 body[data-screen="ajustes"] .cfg { display: none; }
-.gear { position: absolute; right: calc(var(--gut) - 8px); top: calc(10px + env(safe-area-inset-top)); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: var(--mute); }
-.gear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.gear:hover, .gear:focus-visible { background: var(--acc-soft); color: var(--acc); }
 /* El encabezado (con Ajustes) va solo en el Inicio; las demás pantallas llevan la flecha de volver. */
 body:not([data-screen="inicio"]) .top { display: none; }
 
@@ -104,16 +101,6 @@ main { flex: 1; width: 100%; max-width: 900px; margin: 0 auto; padding: 12px var
 .loading { color: var(--mute); }
 
 /* ---------- Inicio: dos accesos grandes y, abajo, la próxima reunión ---------- */
-.home { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px; }
-.tile { display: grid; gap: 4px; justify-items: start; align-content: start; padding: 18px 16px 16px; min-height: 140px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; transition: transform .16s var(--ease-out); -webkit-tap-highlight-color: transparent; }
-.tile svg { width: 30px; height: 30px; padding: 9px; box-sizing: content-box; border-radius: var(--r-btn); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 8px; stroke: var(--acc); background: var(--acc-soft); }
-.tile[href="#/reuniones"] svg { stroke: var(--ch); background: var(--ch-soft); }
-.tile-t { font: var(--w-title) 22px/1.15 var(--f-title); }
-.tile small { color: var(--mute); font-size: 13px; }
-.tile:hover { border-color: var(--acc); }
-.tile:active { transform: scale(.97); }
-.tile:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
-@media (min-width: 700px) { .tile { min-height: 156px; padding: 22px 20px 18px; } .tile-t { font-size: 26px; } }
 /* Historial: botón flotante redondo, solo ícono, abajo a la derecha, arriba de la barra del celular (v89). */
 .fab { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5;
   width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: var(--on-acc);
@@ -486,7 +473,7 @@ button.stamp.volver .stamp-l { opacity: 1; white-space: nowrap; }
 .varc .vart { font-size: .75em; margin-left: 2px; opacity: .8; }
 
 .pvb { overflow: hidden; }
-.pvb-in { margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--sec); background: var(--bg); border-radius: 0 var(--r-in) var(--r-in) 0; font-size: 14px; line-height: 1.45; }
+.pvb-in { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); background: var(--bg); border-radius: var(--r-in); font-size: 14px; line-height: 1.45; }
 
 /* ---------- Línea de estado ---------- */
 .status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; max-width: 900px; margin: 0 auto; padding: 10px var(--gut) calc(12px + env(safe-area-inset-bottom)); color: var(--mute); font-size: 13px; border-top: 1px solid var(--line); }
@@ -574,17 +561,12 @@ body.con-vista { overflow: hidden; }
 /* Esqueleto: la forma de la pantalla en gris mientras carga por primera vez (sin animación). */
 .esq span, .esq i, .esq b { display: block; }
 .esq :is(i, b, .esq-back, .esq-tit, .esq-buscar) { background: var(--line); border-radius: var(--r-in); }
-.esq-home { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px; }
-.esq-home > span { display: grid; gap: 10px; align-content: start; min-height: 140px; padding: 18px 16px 16px; box-sizing: border-box; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--card); }
-.esq-home i { width: 48px; height: 48px; border-radius: var(--r-btn); margin-bottom: 6px; }
-.esq-home b { height: 16px; width: 70%; } .esq-home b + b { height: 10px; width: 45%; }
 .esq-hero { display: grid; gap: 12px; margin: 10px 0 6px; padding: 18px; border-radius: var(--r-big); border: 1px solid var(--line); background: var(--card); }
 .esq-hero b { height: 12px; width: 30%; } .esq-hero b:nth-child(2) { height: 20px; width: 65%; } .esq-hero b:nth-child(3) { width: 45%; }
 .esq-back { width: 76px; height: 14px; margin: 6px 0 14px; } .esq-tit { width: 46%; height: 26px; margin-bottom: 14px; }
 .esq-buscar { height: 48px; border-radius: var(--r-pill); margin-bottom: 8px; }
 .esq .esq-fila { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 6px 12px; min-height: 56px; border-bottom: 1px solid var(--line); }
 .esq-fila i { width: 55%; height: 14px; } .esq-fila i + i { width: 30%; height: 10px; } .esq-fila b { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 34px; height: 26px; }
-@media (min-width: 700px) { .esq-home > span { min-height: 156px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -640,7 +622,7 @@ svg .bk { fill: currentColor; stroke: none; }
 .cgtodo { width: 100%; box-sizing: border-box; }
 #cg-res { display: grid; gap: 8px; justify-items: start; }
 #cg-res .hint { margin: 0; }
-#cg-corr { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
+#cg-corr, #cg-pegarbtn { font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--card); color: var(--acc); }
 .cgdat .hint { margin: -6px 0 0; }
 .cgver { color: var(--ink); background: var(--acc-soft); padding: 8px 10px; border-radius: var(--r-btn); margin: 0 !important; }
 .cgfila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -775,7 +757,6 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 /* Revisiones pendientes (fase 7, v118): numerito en Ajustes y en el engranaje del Inicio; lista de cargas. */
 .rvn { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; padding: 0 .35em; border-radius: 999px; background: var(--acc); color: var(--on-acc); font: 700 .75rem/1 var(--f-ui); }
 .pdb .primary { margin: 0; min-height: 36px; background: var(--acc); color: var(--on-acc); border: 0; font-size: 14px; }
-.gear .rvn { position: absolute; top: 4px; right: 2px; font-size: .65rem; }
 .rvbtn { display: flex; align-items: center; gap: .5em; margin-top: 1rem; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--card); color: var(--ink); font: 600 var(--fs-md) var(--f-ui); }
 .rvl .pdb { flex-wrap: wrap; }
 .rvorig { margin: .3em 0; }
@@ -786,7 +767,7 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 .dif .dfs { color: var(--mute); }
 
 /* Aviso de canción que ya no está en el cancionero (fase 9, v123), arriba de la reunión; se cierra con ✕. */
-.faltan { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--acc); border-radius: var(--r-card); background: var(--card); }
+.faltan { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--acc); border-radius: var(--r-card); background: var(--acc-soft); }
 .faltan p { margin: 0; flex: 1; font-size: var(--fs-sm, 14px); color: var(--ink); }
 .faltanx { flex: none; width: 32px; height: 32px; margin: -6px -6px -6px 0; border: 0; border-radius: 50%; background: none; color: var(--mute); font-size: 16px; }
 .faltanx:hover, .faltanx:focus-visible { background: var(--acc-soft); color: var(--acc); }
@@ -842,3 +823,48 @@ body:not([data-screen="ajustes"]) .status { display: none; }
 #print .pnota { white-space: pre-line; }
 @media (prefers-reduced-motion: reduce) { .rnota summary::after { transition: none; } }
 .rns { padding: 8px 12px 8px 14px; font-weight: 600; }
+
+/* Barra de pestañas abajo (v157, idea de OnStage): solo en las cuatro pantallas principales. */
+.tabbar { display: none; }
+body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) .tabbar {
+  display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line);
+  padding: 2px max(var(--gut), env(safe-area-inset-left)) calc(2px + env(safe-area-inset-bottom)); justify-content: center; }
+body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) { padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
+/* Lo que flota abajo (Historial, avisos) va arriba de la barra. */
+body:is([data-screen="inicio"], [data-screen="c"], [data-screen="r"], [data-screen="ajustes"]) :is(.fab:not(.arriba), .toast) { bottom: calc(68px + env(safe-area-inset-bottom)); }
+.tabbar a { flex: 1; max-width: 160px; display: grid; justify-items: center; gap: 1px; padding: 5px 0; color: var(--mute); text-decoration: none; font-size: 11px; font-weight: 600; -webkit-tap-highlight-color: transparent; border-radius: var(--r-btn); }
+.tabbar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar a:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
+body[data-screen="inicio"] [data-tab="inicio"], body[data-screen="c"] [data-tab="c"], body[data-screen="r"] [data-tab="r"], body[data-screen="ajustes"] [data-tab="ajustes"] { color: var(--acc); }
+@media print { .tabbar { display: none !important; } }
+
+/* Inicio: novedades abajo de la próxima reunión (v157). */
+.novh { font: var(--w-title) 17px/1.2 var(--f-ui); margin: 22px 0 4px; }
+.nov { list-style: none; margin: 0; padding: 0; }
+.nov a { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.nov a span { flex: 1; min-width: 0; }
+.nov b { display: block; font-weight: 600; }
+.nov small, .nov time { color: var(--mute); font-size: 13px; }
+.vacio-ini { color: var(--mute); text-align: center; margin: 30vh 0 0; }
+.cuenta { color: var(--mute); font-size: 15px; margin: -6px 0 10px; }
+.encd { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 4px 0 14px; font-weight: 600; cursor: pointer; }
+.encd input { order: 2; appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; }
+.encd input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.encd input:checked { background: var(--acc); }
+.encd input:checked::before { transform: translateX(18px); }
+.encd input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.encd small { display: block; font-weight: 400; color: var(--mute); font-size: 13px; }
+/* La barra no se mueve con la pantalla al cambiar de pestaña (v159). */
+.tabbar { view-transition-name: tabbar; }
+::view-transition-group(tabbar), ::view-transition-old(tabbar), ::view-transition-new(tabbar) { animation: none; }
+.tabbar a { position: relative; } .tabbar .rvn { position: absolute; top: 0; left: calc(50% + 6px); font-size: .65rem; }
+/* Sin recuadro azul de Android al tocar ni selección de texto en lo que se toca (v162). */
+html { -webkit-tap-highlight-color: transparent; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; }
+/* Cargar canción: "Pegar", aviso de lo compartido y lo que sacó el limpiador (prueba-cargar). */
+#cg-pegarbtn { margin: 0 0 8px; }
+.cglink { word-break: break-all; color: var(--ink); }
+.cgsaque { margin: 6px 0 10px; color: var(--mute); font-size: 14px; }
+.cgsaque summary { cursor: pointer; }
+.cgsaque pre { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; font-size: 12px; background: var(--card, transparent); border: 1px solid var(--line); border-radius: var(--r-in); padding: 8px; margin: 6px 0 0; }

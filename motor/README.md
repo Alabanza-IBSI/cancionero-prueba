@@ -28,7 +28,7 @@ Un solo motor multi-iglesia publicado como Web App. Cada iglesia se identifica p
 
 ## Qué escribe en el Drive de la iglesia
 
-- `Datos/` (la crea si falta): JSON de canciones, log de importación (con las canciones de tono dudoso), `correcciones.json` (solo correcciones de la base hechas por el admin) y `Respaldos/`.
+- `Datos/` (la crea si falta): JSON de canciones, log de importación (con las canciones de tono dudoso), `novedades.json` (canciones nuevas o actualizadas de los últimos 3 días, para el Inicio), `correcciones.json` (solo correcciones de la base hechas por el admin) y `Respaldos/`.
 - Planilla: crea la pestaña **Reuniones** y **agrega filas al final** de **Registro** y **Personas**.
   Nunca modifica ni borra filas existentes, fórmulas ni validaciones. Antes de la primera escritura
   copia la planilla a `Datos/Respaldos/` (la iglesia de prueba no se respalda: ya es una copia).

@@ -231,7 +231,9 @@ function anotarPasadas0_(ig) {
 // ---------- Ítems de reunión: arreglo completo (SPEC §5 "Reuniones") ----------
 // Canción: { pid, id, tono, quien, modulante?, desde?, arr: [Parte] }
 // Medley:  { pid, tipo: 'medley', nombre, tono, quien, canciones: [{ id, quien }], arr: [Parte] }
-// Parte:   { pid, src | nueva, cancion?, label, rep, tono?, mostrar?, lineas?, cambios?, editado? }
+// Parte:   { pid, src | nueva, cancion?, label, rep, tono?, mostrar?, lineas?, cambios?, editado?, din?, dinAntes? }
+// Nota de la reunión (06-12-2026): { pid, nota } intercalada entre las canciones; no es canción (Registro y Personas la saltean).
+// Dinámicas: din = en el título de la parte; dinAntes = renglones antes de la parte; dinFin (en el ítem) = renglones al final.
 const LIM_ACORDES_ = { bytes: 20000, lineas: 200, cambios: 30, porMinuto: 30, porPersonaMinuto: 10 };
 const nuevoPid_ = () => Math.random().toString(36).slice(2, 9);
 const TIPOS_LINEA_ = ['pair', 'ch', 'mix', 'ly', 'blank', 'sec'];
@@ -254,6 +256,12 @@ function limpiarLineas_(L) {
   });
 }
 
+/** Renglones de dinámica: hasta 20, de 140 caracteres; vacío → undefined. */
+function renglonesDin_(L) {
+  if (!Array.isArray(L)) return undefined;
+  const o = L.map(t => String(t == null ? '' : t).trim().slice(0, 140)).filter(Boolean).slice(0, 20);
+  return o.length ? o : undefined;
+}
 /** Limpia un ítem que manda el director. `previo` (pid → parte guardada) conserva acordes e historial de los músicos. */
 function limpiarItem_(x, previo, pidsItems) {
   previo = previo || {};
@@ -267,6 +275,8 @@ function limpiarItem_(x, previo, pidsItems) {
     if (a.cancion != null) p.cancion = String(a.cancion);
     if (a.tono) p.tono = String(a.tono).slice(0, 8);
     if (a.mostrar) p.mostrar = true;
+    if (a.din) p.din = String(a.din).slice(0, 140);
+    const dl = renglonesDin_(a.dinAntes); if (dl) p.dinAntes = dl;
     const ant = a.pid && previo[a.pid];
     // Variante elegida por un músico: se respeta salvo que el director cambie esa misma parte.
     if (ant && ant.variante && String(a.pid) === pid && !p.nueva && (p.src === ant.variante.de || p.src === ant.src)) {
@@ -280,17 +290,22 @@ function limpiarItem_(x, previo, pidsItems) {
     }
     return p;
   };
-  const arr = Array.isArray(x.arr) ? x.arr.map(parte) : [];
   let pid = x.pid ? String(x.pid).slice(0, 20) : '';
   if (!pid || (pidsItems && pidsItems[pid])) pid = nuevoPid_();
   if (pidsItems) pidsItems[pid] = 1;
+  if (x.nota != null) return { pid, nota: String(x.nota).slice(0, 1000) };
+  const arr = Array.isArray(x.arr) ? x.arr.map(parte) : [];
+  const fin = renglonesDin_(x.dinFin);
   const desde = x.desde ? String(x.desde).slice(0, 60) : undefined;
   if (x.tipo === 'medley') {
     const canciones = (Array.isArray(x.canciones) ? x.canciones : []).filter(c => c && c.id).map(c => ({ id: String(c.id), quien: String(c.quien || '') }));
     if (canciones.length < 2) throw apiError_('Un medley necesita al menos 2 canciones.', 'formato');
-    return { pid, tipo: 'medley', nombre: String(x.nombre || ''), tono: String(x.tono || ''), quien: String(x.quien || ''), canciones, arr };
+    const m = { pid, tipo: 'medley', nombre: String(x.nombre || ''), tono: String(x.tono || ''), quien: String(x.quien || ''), canciones, arr };
+    if (fin) m.dinFin = fin;
+    return m;
   }
   const o = { pid, id: String(x.id), tono: String(x.tono || ''), quien: String(x.quien || ''), arr };
+  if (fin) o.dinFin = fin;
   if (x.modulante != null) o.modulante = !!x.modulante;
   if (desde) o.desde = desde;
   return o;
@@ -352,6 +367,7 @@ function itemsPlanos_(ig, r) {
   const songs = {}; try { cancionero_(ig).forEach(s => { songs[s.id] = s; }); } catch (e) {}
   const out = [];
   (r.canciones || []).forEach(x => {
+    if (x.nota != null) return;                          // nota de la reunión: no es canción
     let tt;
     try { tt = tonosTocados_(itemAlDia_(x, songs), songs); }
     catch (e) { tt = (x.tipo === 'medley' ? x.canciones : [x]).map(c => ({ id: c.id, quien: c.quien || x.quien, tonos: [x.tono] })); }
@@ -381,7 +397,31 @@ function conDatos_(s, d) {
 }
 // "Actualizar" (fresco) vuelve a leer también los datos de la app (datos-canciones.json), no solo la planilla.
 function cancioneroConDatos_(ig, fresco) { if (fresco) cacheDel_(ck_(ig, 'datos-canciones')); const d = medir_('datos', () => datosCanciones_(ig)); const c = cancionero_(ig), P = datosPlanilla_(ig, fresco);
-  return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(s, d)), P)); }
+  const N = novedades_(ig);
+  return medir_('mezclar', () => conPlanilla_(c.map(s => conDatos_(s, d)), P).map(s => N[s.id] ? Object.assign({}, s, { nov: N[s.id] }) : s)); }
+
+// ---------- Novedades del Inicio (07-12-2026, app v160) ----------
+// Canciones nuevas (carga aprobada o Word nuevo) o actualizadas (corregidas, editadas, Word cambiado) en los últimos
+// 3 días, iguales para todos. A cada canción le llega { tipo: 'nueva'|'actualizada', f: ISO } en "nov".
+const NOV_DIAS_ = 3;
+function novedadesLista_(ig) {
+  const lim = Date.now() - NOV_DIAS_ * 864e5;
+  return leerJson_(datos_(ig), 'novedades.json', []).filter(x => Date.parse(x.f) > lim);
+}
+function novedades_(ig) {
+  const k = ck_(ig, 'novedades'); let N = cacheGet_(k);
+  if (!N) { N = {}; novedadesLista_(ig).forEach(x => { if (!N[x.id]) N[x.id] = { tipo: x.tipo, f: x.f }; }); cachePut_(k, N); }
+  return N;
+}
+/** Anota una novedad (la más nueva va primero). Una canción nueva que después se corrige sigue siendo "nueva". */
+function anotarNovedad_(ig, id, tipo) {
+  if (!id) return;
+  try {
+    const L = novedadesLista_(ig), prev = L.find(x => x.id === id);
+    const n = [{ id, tipo: prev && prev.tipo === 'nueva' ? 'nueva' : tipo, f: new Date().toISOString() }].concat(L.filter(x => x.id !== id)).slice(0, 50);
+    escribirJson_(datos_(ig), 'novedades.json', n); cacheDel_(ck_(ig, 'novedades'));
+  } catch (e) { /* una novedad que no se anota no frena lo que se estaba guardando */ }
+}
 
 // ---------- Datos de la planilla (pestaña Canciones) ----------
 // Se leen al pedir las canciones, con 10 minutos de caché (antes 1; 29-11-2026): no hace falta reimportar (SPEC §5, 28-11-2026).

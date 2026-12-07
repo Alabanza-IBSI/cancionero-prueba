@@ -1,6 +1,6 @@
 {
-  "name": "Cancionero",
-  "short_name": "Cancionero",
+  "name": "Cancionero (prueba)",
+  "short_name": "Cancionero prueba",
   "description": "Letras, acordes y reuniones del ministerio de alabanza.",
   "lang": "es",
   "start_url": "./",
@@ -8,6 +8,7 @@
   "display": "standalone",
   "background_color": "#f2f5fa",
   "theme_color": "#06457f",
+  "share_target": { "action": "./", "method": "GET", "params": { "title": "st", "text": "sx", "url": "su" } },
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

@@ -107,6 +107,7 @@ function guardarEnWord_(ig, id, lineas, nombreNuevo) {
     cacheDel_(ck_(ig, 'cancionero'));
     // El Word viejo, a la papelera (se recupera desde Drive durante 30 días).
     try { file.setTrashed(true); } catch (e) { /* queda duplicado; la próxima importación lo muestra */ }
+    anotarNovedad_(ig, id, 'actualizada');
     return conDatos_(r.song, leerJson_(datos, 'datos-canciones.json', {}));
   } catch (e) {
     try { f.setTrashed(true); } catch (e2) {}

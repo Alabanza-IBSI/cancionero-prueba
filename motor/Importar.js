@@ -96,6 +96,7 @@ function importarCanciones_(ig, desdeCero) {
   lista.sort((a, b) => a.getName().localeCompare(b.getName(), 'es'));
 
   let hechos = 0, pendientes = 0;
+  const yaHabia = Object.keys(estado.canciones).length > 0;   // primera importación: todo es nuevo, no son novedades
   for (const f of lista) {
     const fid = f.getId(), nombre = f.getName(), upd = f.getLastUpdated().getTime(), prev = estado.archivos[fid];
     const copia = parrafos.archivos[fid], conCopia = !!(copia && copia.upd === upd);
@@ -122,6 +123,8 @@ function importarCanciones_(ig, desdeCero) {
       // Solo se reescribe si el resultado cambió.
       const cambio = JSON.stringify(estado.canciones[id]) !== JSON.stringify(r.song);
       if (cambio) escribirJson_(dirCanciones, id + '.json', r.song); else iguales++;
+      // Novedad: Word nuevo, o cambiado por alguien (no la primera importación ni una versión nueva del conversor).
+      if (cambio && yaHabia && (!prev || prev.v === CONV_V)) anotarNovedad_(ig, id, prev ? 'actualizada' : 'nueva');
       estado.canciones[id] = r.song;
       estado.archivos[fid] = { upd, v: CONV_V, nombre, id, enPlanilla: r.enPlanilla, dudas: r.dudas, cambio };
     } catch (e) {
@@ -195,5 +198,6 @@ function corregirCancion_(ig, id, correccion) {
   const todas = leerJson_(datos, 'cancionero.json', []).map(s => s.id === id ? song : s);
   escribirJson_(datos, 'cancionero.json', todas);
   cacheDel_(ck_(ig, 'cancionero'));
+  anotarNovedad_(ig, id, 'actualizada');
   return song;
 }
