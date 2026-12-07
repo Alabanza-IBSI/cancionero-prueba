@@ -86,5 +86,10 @@ export function limpiarSitio(entrada) {
   const T = [];
   C.forEach(l => { if (l === '' && (T.length === 0 || T[T.length - 1] === '')) return; T.push(l); });
   while (T.length && T[T.length - 1] === '') T.pop();
+  // 7. Firma de quien la subió al final ("JCMUSIC"): una sola palabra suelta, después de un renglón vacío y de un
+  //    renglón de acordes o un título (el final instrumental). Una palabra de letra así, al final, no aparece.
+  const n = T.length, ult = n ? T[n - 1].trim() : '';
+  if (n >= 3 && T[n - 2] === '' && /^[^\s[\]()]{2,30}$/.test(ult) && !chordy(ult) && !tituloLibre(ult) &&
+      (chordy(T[n - 3]) || /^\s*\[[^\]]+\]/.test(T[n - 3]) || tituloLibre(T[n - 3].trim()))) { sacar(T.pop()); T.pop(); }
   return { ...out, texto: T.join('\n'), quitado };
 }

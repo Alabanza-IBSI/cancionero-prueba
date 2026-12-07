@@ -868,3 +868,5 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .cgsaque { margin: 6px 0 10px; color: var(--mute); font-size: 14px; }
 .cgsaque summary { cursor: pointer; }
 .cgsaque pre { white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto; font-size: 12px; background: var(--card, transparent); border: 1px solid var(--line); border-radius: var(--r-in); padding: 8px; margin: 6px 0 0; }
+/* Renglón de letra sin acorde arriba (ej. varios renglones con un solo acorde): misma letra que los que tienen acorde. */
+.lines .ly { font-family: var(--f-letra); font-weight: var(--w-letra); margin-bottom: .15em; }

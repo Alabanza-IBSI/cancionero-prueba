@@ -1099,7 +1099,7 @@ function sheetRows(item, mus, vari, ed) {
       }
       if (l.t === 'ch') { const v = textoCh(l); return v.trim() ? `<div class="ch">${esc(v)}</div>` : ''; }
       if (l.t === 'mix') { const v = textoCh(l); return v.trim() ? `<div class="mix${l.at != null ? ' at' : ''}"${l.at != null ? ` data-anchor="${esc(l.at)}"` : ''}>${esc(v)}</div>` : ''; }
-      return `<div${l.t === 'ly' ? dl() : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
+      return `<div${l.t === 'ly' ? ' class="ly"' + dl() : ''}>${esc(mus ? l.v : l.v.replace(/\s{2,}/g, ' ').trim())}</div>`;
     };
     // Aclaración del título ("(Primera vez menos acordes)", primer renglón de la parte): va en el renglón del título.
     const iA = ls.findIndex(l => l.t !== 'blank'), acl = iA >= 0 && ls[iA].t === 'ly' && /^\(.*\)$/.test(String(ls[iA].v).trim()) && labOf(e) ? String(ls[iA].v).trim() : '';

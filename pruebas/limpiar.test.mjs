@@ -81,5 +81,11 @@ igual(partirCancion(limpiarSitio(WORD).texto).titulo, 'Mi canción', 'formato Wo
 const LETRA = 'Una letra sin acordes\nque sigue acá\n\nCoro:\nG D\nel coro';
 igual(limpiarSitio(LETRA).texto, LETRA, 'letra con un título: queda igual');
 
+// Firma al final (visto en el teléfono, 07-12): "[Final]\nD\n\nJCMUSIC" → sin la firma, y avisa.
+const FIRMA = limpiarSitio('Canción\nArtista\n\nTono: D\n\n[Coro]\nD\nUna letra\n\n[Final]\nD\n\nJCMUSIC');
+igual(FIRMA.texto.endsWith('[Final]\nD'), true, 'firma al final: se saca');
+igual(FIRMA.quitado.includes('JCMUSIC'), true, 'firma al final: se avisa');
+igual(limpiarSitio('[Coro]\nD\nUna letra\n\nAmén').texto.endsWith('Amén'), true, 'palabra final después de letra: queda');
+
 console.log(`${ok} OK, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);
