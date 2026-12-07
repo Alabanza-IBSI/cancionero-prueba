@@ -23,7 +23,9 @@ const RUIDO = [
 ];
 // Tablatura: "e|---0---2--|" o "E|-----". Diagramas: "x32010", "320003".
 const TAB = /^\s*[a-gA-G][#b]?\s*\|[-\d|hpbrx/\\~^().*\s]*-[-\d|hpbrx/\\~^().*\s]*\|?\s*$/;
-const DIAGRAMA = /^\s*[x0-9]{6}\s*$/i;
+// Marcas dentro de un renglón de acordes: dónde empieza un riff, un solo, etc.
+const MARCA = /(?<=^|\s)(?:riff|solo|intro|inter|instrumental|tag|break)(?:\s*\d+)?(?=\s|$)/gi;
+const DIAGRAMA =/^\s*[x0-9]{6}\s*$/i;
 
 /**
  * Texto copiado de una página de acordes → { texto, titulo, interprete, tono, capo, bpm, quitado: [renglones] }.
@@ -79,6 +81,10 @@ export function limpiarSitio(entrada) {
     if (RUIDO.some(re => re.test(l)) || TAB.test(l) || DIAGRAMA.test(l)) return sacar(l);
     // "//  VERSO" (La Cuerda): sin las barras, si es un título.
     if (/^\s*\/\/\s*\S/.test(l) && tituloLibre(sinBarras(l).trim())) return C.push(sinBarras(l).trim());
+    // Renglón de acordes con una marca ("G      Riff", Cifra Club): la marca se saca (con espacios, para no correr
+    // las columnas) y se avisa. Si no queda ningún acorde, es otra cosa y no se toca.
+    const sinMarca = l.replace(MARCA, m => ' '.repeat(m.length));
+    if (sinMarca !== l && sinMarca.trim() && chordy(sinMarca) && !chordy(l)) { sacar(l.trim()); return C.push(sinMarca.replace(/\s+$/, '')); }
     C.push(l.trim() === '' ? '' : l);
   });
 

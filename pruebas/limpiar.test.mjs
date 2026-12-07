@@ -81,6 +81,12 @@ igual(partirCancion(limpiarSitio(WORD).texto).titulo, 'Mi canción', 'formato Wo
 const LETRA = 'Una letra sin acordes\nque sigue acá\n\nCoro:\nG D\nel coro';
 igual(limpiarSitio(LETRA).texto, LETRA, 'letra con un título: queda igual');
 
+// Marca en un renglón de acordes ("G      Riff", Glorioso Día de Cifra Club): queda el acorde en su columna.
+const gd = limpiarSitio(leer('referencia/ejemplos-cargar/', 'cifraclub_Glorioso Dia_pc.txt'));
+igual(gd.texto.split('\n').some(l => /^\s+G\s+Riff$/.test(l)), false, 'marca Riff: se saca del renglón de acordes');
+igual(gd.texto.includes('          G\nGlorioso día, tu sangre me rescató'), true, 'marca Riff: el acorde queda en su columna');
+igual(limpiarSitio('[Coro]\nG\nSolo tú\n').texto.includes('Solo tú'), true, 'la palabra Solo en la letra: queda');
+
 // Firma al final (visto en el teléfono, 07-12): "[Final]\nD\n\nJCMUSIC" → sin la firma, y avisa.
 const FIRMA = limpiarSitio('Canción\nArtista\n\nTono: D\n\n[Coro]\nD\nUna letra\n\n[Final]\nD\n\nJCMUSIC');
 igual(FIRMA.texto.endsWith('[Final]\nD'), true, 'firma al final: se saca');
