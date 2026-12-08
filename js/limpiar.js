@@ -58,7 +58,7 @@ export function limpiarSitio(entrada) {
   // El encabezado solo se saca si es de un sitio (si no, puede ser letra sin acordes, o "Título [G]" como en los Word).
   const nv = L.slice(0, ini).map(l => l.trim()).filter(Boolean);
   const ug = nv.map(l => /^(.+?)\s+(?:acordes|chords|tab|tabs|ukulele)\s+(?:por|by|de)\s+(.+)$/i.exec(l)).find(Boolean);
-  const nota = nv.findIndex(l => /^(?:N\/A|\d+(?:[.,]\d+)?)\s*\(\d+\)/.test(l));   // La Cuerda: "N/A (0)…" debajo del intérprete
+  const nota = nv.findIndex(l => /^(?:N\/A|\d+(?:[.,]\d+)?(?:\/10)?)\s*\(\d+\)/.test(l));   // La Cuerda: "N/A (0)…" o "8.16/10 (31)" debajo del intérprete
   const sitio = ug || nota >= 0 || nv.some(l => TONO_RE.test(l) || /^(acordes|chords|patr[oó]n de rasgueo|rasgueo|strumming pattern|mostrar\/ocultar men[uú])$/i.test(l));
   if (!sitio) ini = 0;
   const cab = L.slice(0, ini), cuerpo = L.slice(ini);

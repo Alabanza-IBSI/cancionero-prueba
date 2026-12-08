@@ -93,5 +93,22 @@ igual(FIRMA.texto.endsWith('[Final]\nD'), true, 'firma al final: se saca');
 igual(FIRMA.quitado.includes('JCMUSIC'), true, 'firma al final: se avisa');
 igual(limpiarSitio('[Coro]\nD\nUna letra\n\nAmén').texto.endsWith('Amén'), true, 'palabra final después de letra: queda');
 
+// La Cuerda, texto seleccionado y compartido (visto en el teléfono, 08-12): nota "8.16/10 (31)" y créditos arriba.
+const LC2 = limpiarSitio(`"
+Glorioso Día
+Passion
+8.16/10 (31)Passion corregir
+desconocido
+pssn0013
+Enviado por Jean
+MODIFICACIÓN A LA TRANSCRIPCIÓN DE:
+Patricia Munoz (U:Pmunoz)
+****************
+
+INTRO: D
+
+    D
+Mi vergüenza me sepultó`);
+igual([LC2.titulo, LC2.interprete, LC2.texto.split('\n')[0]], ['Glorioso Día', 'Passion', 'INTRO: D'], 'La Cuerda compartido: sin encabezado');
 console.log(`${ok} OK, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);

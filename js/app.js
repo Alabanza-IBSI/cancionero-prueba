@@ -336,7 +336,9 @@ function compartido() {
   const q = new URLSearchParams(location.search), st = q.get('st') || '', sx = (q.get('sx') || '').trim(), su0 = (q.get('su') || '').trim();
   if (!q.has('st') && !q.has('sx') && !q.has('su')) return false;
   ['st', 'sx', 'su'].forEach(k => q.delete(k));
-  const soloLink = /^https?:\/\/\S+$/.test(sx), su = su0 || (soloLink ? sx : '') || (/^https?:\/\/\S+$/.test(st.trim()) ? st.trim() : '');
+  // Cifra Club comparte "Título - Artista <link>": con un link y como mucho 2 renglones más, es solo el link.
+  const link = (/https?:\/\/\S+/.exec(sx) || [''])[0], soloLink = !!link && sx.replace(link, '').split('\n').filter(l => l.trim()).length <= 2;
+  const su = su0 || (soloLink ? link : '') || (/^https?:\/\/\S+$/.test(st.trim()) ? st.trim() : '');
   const texto = soloLink ? '' : sx;
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + '#/canciones/cargar');
   if (!texto && !su) return false;
