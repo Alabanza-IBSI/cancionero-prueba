@@ -82,13 +82,13 @@ function tipoDe(label) {
   if (t) return { tipo: t[1], nombre: '', rep, base: t[1].toLowerCase() };
   return { tipo: 'Otro', nombre: v, rep, base: v.toLowerCase() };
 }
-// Para saber si dos partes son la misma se compara solo la letra (sin acordes, mayúsculas ni signos): "Coro" con otros
-// acordes o "Día"/"día" sigue siendo el mismo coro (08-12-2026). Sin letra (Intro, Inter), se comparan los acordes.
-const soloLetra = t => { const L = t.split('\n').filter(l => l.trim() && !chordy(l));
-  return (L.length ? L : t.split('\n')).join(' ').toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, ''); };
-/** Veces que la parte b repite la letra de a (1 = igual, 2 = el coro dos veces seguidas), o 0 si es otra letra. */
+// Dos partes son la misma si tienen la misma letra Y los mismos acordes, en orden. No cuentan los espacios, las
+// mayúsculas ni los signos ("Día"/"día"). Misma letra con otros acordes es otra parte (Coro 1, Coro 2) (08-12-2026).
+const firma = t => t.split('\n').filter(l => l.trim()).map(l => chordy(l) ? l.trim().split(/\s+/).join(' ') + '|'
+  : l.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '') + '/').join('');
+/** Veces que la parte b repite a (1 = igual, 2 = la misma parte dos veces seguidas), o 0 si es otra. */
 function vecesDe(a, b) {
-  const x = soloLetra(a), y = soloLetra(b);
+  const x = firma(a), y = firma(b);
   if (!x || y.length % x.length) return 0;
   const k = y.length / x.length; return x.repeat(k) === y ? k : 0;
 }

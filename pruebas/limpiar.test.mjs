@@ -110,9 +110,10 @@ INTRO: D
     D
 Mi vergüenza me sepultó`);
 igual([LC2.titulo, LC2.interprete, LC2.texto.split('\n')[0]], ['Glorioso Día', 'Passion', 'INTRO: D'], 'La Cuerda compartido: sin encabezado');
-// Mismo coro con otros acordes o mayúsculas: no es Coro 1 y Coro 2 (08-12). Con otra letra, sí son dos.
+// Mismo coro = misma letra Y mismos acordes; no cuentan espacios ni mayúsculas (08-12). Si cambia uno, son dos coros.
 const nombres = t => partirCancion(t).partes.map(p => p.tipo + (p.de ? '=' : ''));
-igual(nombres("[Coro]\r\nG\r\nGlorioso día\r\n\r\n[Estrofa]\r\nD\r\notra\r\n\r\n[Coro]\r\nG  D\r\nGlorioso Día"), ['Coro', 'Estrofa', 'Coro='], 'coro con otros acordes: el mismo');
-igual(nombres("[Coro]\r\nG\r\nGlorioso día\r\n\r\n[Coro]\r\nG\r\nOtra letra"), ['Coro', 'Coro'], 'coro con otra letra: dos coros');
+igual(nombres("[Coro]\nG    D\nGlorioso día\n\n[Estrofa]\nD\notra\n\n[Coro]\nG D\nGlorioso Día!"), ['Coro', 'Estrofa', 'Coro='], 'mismo coro con otros espacios y mayúsculas: el mismo');
+igual(nombres("[Coro]\nG\nGlorioso día\n\n[Coro]\nG  D\nGlorioso día"), ['Coro', 'Coro'], 'misma letra, otros acordes: dos coros');
+igual(nombres("[Coro]\nG\nGlorioso día\n\n[Coro]\nG\nOtra letra"), ['Coro', 'Coro'], 'mismos acordes, otra letra: dos coros');
 console.log(`${ok} OK, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);
