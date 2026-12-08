@@ -19,19 +19,19 @@ const BASURA = /lacuerda|ultimate|cifra ?club|valora|comentarios|page \d|tuning|
 const CASOS = {
   'referencia/ejemplos-cargar/': {
     'cifraclub_La Bendición_pc.txt': { titulo: 'La Bendición', interprete: 'Elevation Worship', tono: 'Bb', capo: 0,
-      partes: ['Intro', 'Estrofa', 'Coro', 'Estrofa', 'Coro', 'Inter', 'Puente', 'Coro=', 'Puente', 'Final'] },
+      partes: ['Intro', 'Estrofa', 'Coro', 'Estrofa', 'Coro x2=', 'Inter', 'Puente', 'Coro=', 'Puente', 'Final'] },
     'cifraclub_La Bendición_celu.txt': { titulo: 'La Bendición', interprete: 'Elevation Worship', tono: 'Bb', capo: 0,
-      partes: ['Intro', 'Estrofa', 'Coro', 'Estrofa', 'Coro', 'Inter', 'Puente', 'Coro=', 'Puente', 'Final'] },
+      partes: ['Intro', 'Estrofa', 'Coro', 'Estrofa', 'Coro x2=', 'Inter', 'Puente', 'Coro=', 'Puente', 'Final'] },
     'cifraclub_Glorioso Dia_pc.txt': { titulo: 'Glorioso Día', interprete: 'Passion', tono: 'D', capo: 0,
-      partes: ['Intro', 'Estrofa', 'Coro', 'Inter', 'Estrofa', 'Coro', 'Coro', 'Final'] },
+      partes: ['Intro', 'Estrofa', 'Coro', 'Inter', 'Estrofa', 'Coro', 'Coro=', 'Final'] },
     'LaCuerda_La Bendición_pc.txt': { titulo: 'La Bendición', interprete: 'Elevation Worship', tono: '', capo: 0,
       partes: ['Intro', 'Estrofa', 'Coro', 'Intro', 'Puente', 'Puente', 'Coro='] },
     'LaCuerda_La Bendición_celu.txt': { titulo: 'La Bendición', interprete: 'Elevation Worship', tono: '', capo: 0,
       partes: ['Intro', 'Estrofa', 'Coro', 'Intro', 'Puente', 'Puente', 'Coro='] },
     'ultimateguitar_The Blessing_pc.txt': { titulo: '', interprete: '', tono: '', capo: 0, bpm: '70',
-      partes: ['Estrofa', 'Coro', 'Estrofa', 'Coro', 'Puente', 'Coro='] },
+      partes: ['Estrofa', 'Coro', 'Estrofa', 'Coro x2=', 'Puente', 'Coro x2='] },
     'ultimateguitar_The Blessing_celu.txt': { titulo: 'The Blessing', interprete: 'Kari Jobe feat. Cody Carnes', tono: 'G', capo: 4,
-      partes: ['Estrofa', 'Coro', 'Estrofa', 'Coro', 'Puente', 'Coro='] },
+      partes: ['Estrofa', 'Coro', 'Estrofa', 'Coro x2=', 'Puente', 'Coro x2='] },
   },
   'pruebas/ejemplos-inventados/': {
     'LaCuerda_Inventada capo y tab_pc.txt': { titulo: 'Canción Inventada', interprete: 'Grupo Inventado', tono: '', capo: 2,
@@ -110,5 +110,9 @@ INTRO: D
     D
 Mi vergüenza me sepultó`);
 igual([LC2.titulo, LC2.interprete, LC2.texto.split('\n')[0]], ['Glorioso Día', 'Passion', 'INTRO: D'], 'La Cuerda compartido: sin encabezado');
+// Mismo coro con otros acordes o mayúsculas: no es Coro 1 y Coro 2 (08-12). Con otra letra, sí son dos.
+const nombres = t => partirCancion(t).partes.map(p => p.tipo + (p.de ? '=' : ''));
+igual(nombres("[Coro]\r\nG\r\nGlorioso día\r\n\r\n[Estrofa]\r\nD\r\notra\r\n\r\n[Coro]\r\nG  D\r\nGlorioso Día"), ['Coro', 'Estrofa', 'Coro='], 'coro con otros acordes: el mismo');
+igual(nombres("[Coro]\r\nG\r\nGlorioso día\r\n\r\n[Coro]\r\nG\r\nOtra letra"), ['Coro', 'Coro'], 'coro con otra letra: dos coros');
 console.log(`${ok} OK, ${fallas} fallas`);
 process.exit(fallas ? 1 : 0);

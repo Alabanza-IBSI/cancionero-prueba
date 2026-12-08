@@ -82,7 +82,16 @@ function tipoDe(label) {
   if (t) return { tipo: t[1], nombre: '', rep, base: t[1].toLowerCase() };
   return { tipo: 'Otro', nombre: v, rep, base: v.toLowerCase() };
 }
-const mismoTexto = (a, b) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+// Para saber si dos partes son la misma se compara solo la letra (sin acordes, mayúsculas ni signos): "Coro" con otros
+// acordes o "Día"/"día" sigue siendo el mismo coro (08-12-2026). Sin letra (Intro, Inter), se comparan los acordes.
+const soloLetra = t => { const L = t.split('\n').filter(l => l.trim() && !chordy(l));
+  return (L.length ? L : t.split('\n')).join(' ').toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, ''); };
+/** Veces que la parte b repite la letra de a (1 = igual, 2 = el coro dos veces seguidas), o 0 si es otra letra. */
+function vecesDe(a, b) {
+  const x = soloLetra(a), y = soloLetra(b);
+  if (!x || y.length % x.length) return 0;
+  const k = y.length / x.length; return x.repeat(k) === y ? k : 0;
+}
 
 /**
  * Texto pegado → { titulo, tono, partes: [{ tipo, nombre, texto, rep, de? }] } para el armador (sin ids: los pone la app).
@@ -120,10 +129,11 @@ export function partirCancion(texto) {
     while (c.lineas.length && !c.lineas[c.lineas.length - 1].trim()) c.lineas.pop();
     const tx = c.lineas.join('\n'), td = tipoDe(c.label);
     const p = { tipo: td.tipo, nombre: td.nombre, texto: tx, rep: td.rep };
-    // Repetición: sin contenido → la primera anterior con ese nombre; con el mismo texto que una anterior del mismo tipo → esa.
+    // Repetición: sin contenido → la primera anterior con ese nombre; con la misma letra que una anterior del mismo tipo (o
+    // esa letra dos veces seguidas: xN) → esa.
     const previas = partes.filter(x => !x.de && x._base === td.base);
-    const igual = tx.trim() ? previas.find(x => mismoTexto(x.texto, tx)) : previas[0];
-    if (igual) { p.de = igual; p.texto = ''; }
+    const igual = tx.trim() ? previas.find(x => vecesDe(x.texto, tx)) : previas[0];
+    if (igual) { p.rep *= tx.trim() ? vecesDe(igual.texto, tx) : 1; p.de = igual; p.texto = ''; }
     p._base = td.base;
     partes.push(p);
   });
