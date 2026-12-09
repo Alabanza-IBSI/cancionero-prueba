@@ -1112,6 +1112,11 @@ function sheetRows(item, mus, vari, ed) {
     // Un título que nombra un tono ("Inter para subir a A") lo transporta igual que los acordes.
     const label = tituloTransportado(labOf(e), p.sh, k => showKey(k, P.not));
     if (!label && !ind && !L.length) return sep;
+    // Dinámica de la parte (una sola): al lado del título, con su mismo formato. En Intro, Inter y Final (los acordes van
+    // al lado del título) va en el renglón de abajo, también con formato de título (pedido por Lautaro, 08-12-2026).
+    const instr = /^(intro|inter|interludio|instrumental|final|outro)\b/i.test(labOf(e) || '');
+    const dinT = e.din && label && !instr ? `<span class="dint">▸ ${esc(e.din)}</span>` : '';
+    const dinB = e.din && !dinT ? `<div class="sec dinsec">▸ ${esc(e.din)}</div>` : '';
     // Modo edición (✎ junto al nombre de la canción): cada parte con acordes se toca para editarlos.
     // Fuera de ese modo la hoja no muestra nada nuevo.
     const edP = ed && base_ && base_.some(l => l.t !== 'blank');
@@ -1121,12 +1126,12 @@ function sheetRows(item, mus, vari, ed) {
     // Una parte de un solo renglón de acordes (Intro, Inter, Final) los muestra al lado del título; con 2 o más, abajo.
     // Con la flecha de cambio de tono no: los acordes van abajo, para no mezclarse con "↑ E (+½)" (pedido por Lautaro, v117).
     if (label && !ind && ls.length === 1 && L.length === 1 && (ls[0].t === 'ch' || (ls[0].t === 'mix' && ls[0].at == null)))
-      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls[0].t}">${esc(textoCh(ls[0]))}</span></div>${tag}</section>`;
+      return `${sep}${sec}<div class="sec inl"><span>${corch(label)}</span>${ind}<span class="${ls[0].t}">${esc(textoCh(ls[0]))}</span></div>${dinB}${tag}</section>`;
     // Variantes (Músico, en una reunión): el nombre de la parte es un chip para elegir otra ("es el Coro 2"). No en modo edición.
     const nv = vari && !ed && e.src != null && !e.nueva ? variantesDe(s, e.src).length : 0;
     const nomP = nv ? `<button type="button" class="varc" data-var="${k}" aria-haspopup="dialog" aria-label="${esc(label || 'Parte')}: elegir otra variante (hay ${nv})">${label ? corch(label) : 'Parte'} <span class="vart" aria-hidden="true">▾</span></button>` : label ? `<span>${corch(label)}</span>` : '';
-    const head = label || ind || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}</span>` : nomP + ind}${aclH}</div>` : '';
-    return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinH(e.din)}${tag}${L.join('')}</section>`;
+    const head = label || ind || nv ? `<div class="sec${acl ? ' cacl' : ind ? ' inl' : ''}">${acl ? `<span class="tit">${nomP}${ind}${dinT}</span>` : nomP + ind + dinT}${aclH}</div>` : '';
+    return `${sep}${L.length ? sec : sec.replace('class="parte', 'class="parte solo')}${head}${dinB}${tag}${L.join('')}</section>`;
   })(p, k)).join('') + dlH(item.dinFin);
   return { rows, kd, info, arr: R.arr };
 }
@@ -2196,7 +2201,7 @@ function parts(r, i, abrirTono) {
     ${nota(j)}${e.din ? `<button type="button" class="dinb dinp" data-dn2="${j}">▸ ${esc(e.din)}</button>` : ''}
     <div class="pvb" hidden><div class="pvb-in">${letra(e).map(t => `<div>${esc(t)}</div>`).join('') || '<div>Sin letra (instrumental)</div>'}</div></div></li>`).join('')}</ol>
   ${dlEd(c.arr.length)}
-  <div class="form"><button type="button" class="dinb" id="dinn">+ Renglón de dinámica</button><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
+  <div class="form"><label>Agregar parte<select id="ap"><option value="">Elegir…</option>${agregar}</select></label>
     ${modul ? `<label>+ Agregar sección (copia de una parte, con tono nuevo)<select id="as"><option value="">Elegir…</option>${secciones.map(([e, j]) => `<option value="${j}">${esc(nom(e) + ' — ' + PT[j].tono)}</option>`).join('')}</select></label>` : ''}
     <button type="button" id="rs">Volver al orden original</button><button type="button" class="primary" id="ok">Listo</button></div>`;
   // En un medley, el orden de las canciones (y el nombre "A + B + C") sigue a la primera parte de cada una.
@@ -2215,14 +2220,13 @@ function parts(r, i, abrirTono) {
   // La copia va sin pid: el motor le da uno nuevo (y la app lo toma al guardar).
   const copia = j => { const x = { ...c.arr[j] }; delete x.pid; delete x.din; delete x.dinAntes; return x; };
   // Dinámicas (prueba-guia): en el título de una parte, o renglón propio; vacía = se quita.
-  const dinDe = (o, nomb) => hojaTexto(`Dinámica en el título de ${nomb}`, o.din || '', 140,
-    'Va al lado del título de la parte. La ven todos, en Cantante y Músico.', t => { if (t) o.din = t; else delete o.din; re(); });
+  const dinDe = (o, nomb) => hojaTexto(`Dinámica de ${nomb}`, o.din || '', 140,
+    'Va al lado del título (en Intro, Inter y Final, abajo del título). La ven todos, en Cantante y Músico.', t => { if (t) o.din = t; else delete o.din; re(); });
   const renglon = (j, k) => hojaTexto('Renglón de dinámica', k == null ? '' : slot(j)[k], 140,
     k == null ? 'Va en su propio renglón. Después lo movés con ▲ ▼ (al principio, entre partes o al final).' : 'La ven todos, en Cantante y Músico.',
     t => { const L = slot(j, true); if (k == null) { if (t) L.push(t); } else if (t) L[k] = t; else L.splice(k, 1); limpiarSlot(j); re(); });
   $('#mo').onchange = e => { if (medley) return; c.modulante = e.target.checked; re(); };
   $('#ti').onchange = e => { cambiarInicio(c, e.target.value); re(); };
-  $('#dinn').onclick = () => renglon(c.arr.length);
   const jk = b => b.split('.').map(Number);
   $$('[data-dl]').forEach(b => b.onclick = () => renglon(...jk(b.dataset.dl)));
   $$('[data-dlu]').forEach(b => b.onclick = () => moverDl(...jk(b.dataset.dlu), -1));
@@ -2278,9 +2282,8 @@ function parts(r, i, abrirTono) {
   // ⋯: Duplicar, Mostrar igual (solo donde corresponde) y Quitar.
   $$('[data-o]').forEach(btn => btn.onclick = () => {
     const j = +btn.dataset.o, e = c.arr[j], mi = mostrarDe(e, j);
-    pop(btn, 'menu', `<button type="button" data-a="din">Dinámica en el título…</button><button type="button" data-a="dla">Renglón de dinámica arriba…</button><button type="button" data-a="dup">Duplicar</button>${mi}<div class="sep"></div><button type="button" class="del" data-a="del">Quitar</button>`, (p, cerrar) => {
+    pop(btn, 'menu', `<button type="button" data-a="din">Dinámica…</button><button type="button" data-a="dup">Duplicar</button>${mi}<div class="sep"></div><button type="button" class="del" data-a="del">Quitar</button>`, (p, cerrar) => {
       p.querySelector('[data-a="din"]').onclick = () => { cerrar(); dinDe(e, nom(e)); };
-      p.querySelector('[data-a="dla"]').onclick = () => { cerrar(); renglon(j); };
       p.querySelector('[data-a="dup"]').onclick = () => { cerrar(); c.arr.splice(j + 1, 0, copia(j)); re(); };
       p.querySelector('[data-a="del"]').onclick = () => { cerrar(); borrarParte(j); };
       const x = p.querySelector('[data-mi]'); if (x) x.onchange = () => { if (x.checked) e.mostrar = true; else delete e.mostrar; cerrar(); re(); };
