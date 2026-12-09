@@ -92,3 +92,8 @@ Opcional, a decidir: un Atajo de iOS que abra `…/?sx=<texto copiado>`. Necesit
 - `node pruebas/limpiar.test.mjs`: fixtures reales (≥3 por sitio, celular y compu) → salida esperada exacta. Idempotencia: `limpiar(limpiar(x)) == limpiar(x)`. Las canciones de `pruebas/canciones-prueba.json` pasadas por el limpiador no cambian.
 - Los 4 tests actuales.
 - Manual: preview a 375/412 con `?demo=1`. Pegar cada fixture → Reconocer → vista previa correcta. Abrir `./?demo=1&sx=…&su=…` → Cargar canción con el texto. Android real instalado desde cancionero-prueba → Compartir desde Chrome y desde la app de cada sitio.
+
+## Al pasar a desarrollo
+- Volver el nombre del manifest a "Cancionero" (hoy "Cancionero (prueba)" / "Cancionero prueba").
+- Sacar el cambio de demo que deja cargar sin publicar (formulario de Cargar canción y botón "+ Cargar canción" en demo, aviso "Modo demo: no se publica nada").
+- js/prefijo.js puede ir: en la app real (fuera de /cancionero-prueba/) no hace nada.
