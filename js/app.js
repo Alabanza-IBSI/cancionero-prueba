@@ -874,10 +874,8 @@ function botonDato(s, c, n) {
 function fichaDatos(s) {
   const h = s.datosCambios || [];
   const nw = esAdmin() && puedeEditarWord(s) ? `<div class="dato"><dt>Nombre</dt><dd>${esc(baseWord(s))}</dd><button type="button" class="edd" data-nombre aria-haspopup="dialog" aria-label="Cambiar el nombre" title="Cambiar el nombre (admin)">✎</button></div>` : '';
-  // Varios Word de la misma versión en otro tono (05-12-2026, "Santo, Santo, Santo" [C] y [Eb]): se puede abrir cualquiera.
-  const ws = (GR[s.id] || []).map(songBy).filter(Boolean);
-  const ow = ws.length > 1 ? `<div class="dato"><dt>Word</dt><dd>${ws.map(x => x.id === s.id ? `<b>[${esc(x.tono)}]</b>` : `<a href="#/cancion/${encodeURIComponent(x.id)}" aria-label="Abrir el Word en ${esc(x.tono)}">[${esc(x.tono)}]</a>`).join(' ')}</dd></div>` : '';
-  return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${nw}${ow}${Object.entries(CAMPOS).filter(([c]) => !ES_LINK(c)).map(([c, n]) =>
+  // Una sola versión por canción: los Word en otros tonos quedan solo en el Drive, no se ofrecen acá (sin la fila "Word" de la v148).
+  return `<section class="datos" aria-label="Datos de la canción"><h3>Datos de la canción</h3><dl>${nw}${Object.entries(CAMPOS).filter(([c]) => !ES_LINK(c)).map(([c, n]) =>
     `<div class="dato"><dt>${n}</dt><dd>${valorDato(s, c) ? esc(valorDato(s, c)) : '<i>sin cargar</i>'}</dd>${botonDato(s, c, n)}</div>`).join('')}</dl>
     ${h.length ? `<details class="ach"><summary>Historial de cambios (${h.length})</summary><ul>${h.map(x => `<li>${esc(fechaHora(x.fecha))}${x.quien ? ' · ' + esc(x.quien) : ''}${x.admin ? ' · admin' : ''}:${esc(CAMPOS[x.campo] || x.campo)} «${esc(x.antes ?? '') || '—'}» → «${esc(x.despues ?? '') || '—'}»</li>`).join('')}</ul></details>` : ''}</section>`;
 }
